@@ -6,6 +6,20 @@
 - **git 动作项目化**：每个项目用 `.claude/flows/profile.yaml` 决定「哪个阶段做什么」——commit、push、MR 的时机和规范全部由项目定义。
 - **可视化编辑**：内置本地 HTML 编辑器，编辑线性流程或 v3 图流程、勾选 hook、配置 git 动作，直接写回 YAML。
 
+## 支持环境
+
+仅复制入口 `node scripts/install-workflow.mjs "<skills-dir>"` 需要 **Node.js 18 或以上**。完整安装和项目初始化使用 Bash，接入 Git 门禁的项目需要 Git。
+
+| 环境 | 安装入口 | 1.0.0 验证范围 |
+| --- | --- | --- |
+| macOS（Apple Silicon） | Node.js 仅复制，或 Bash 完整安装与项目初始化 | 已用 Node.js 24.22.3 和 macOS 自带 Bash 3.2 验证技能复制、含空格和中文的路径、项目初始化与本地图流程。Codex 在两套隔离配置中都发现了两个技能 |
+| macOS（Intel） | 与 Apple Silicon 相同 | 待实机验证 |
+| Linux | Node.js 仅复制，或 Bash 完整安装与项目初始化 | 仓库的 PR CI 配置使用 Ubuntu 和 Node.js 22。1.0.0 的完整安装与 Agent 加载待验证 |
+| 原生 Windows（PowerShell / CMD） | Node.js 仅复制 | 待实机验证。完整安装和项目初始化走 Bash 环境 |
+| Windows 上的 WSL / Git Bash | Node.js 仅复制，或在 Bash 环境中试跑完整入口 | 待分别验证，技能装入当前运行 Agent 的环境 |
+
+macOS 离线测试覆盖 Codex 和 Claude Code 配置目录的文件复制。Codex 已通过技能发现验证，Claude Code 的实际加载和执行待验。真实项目的部署与跨电脑联调按各项目的目标环境验收。
+
 ## 快速开始
 
 ```bash
@@ -41,7 +55,7 @@ node scripts/install-workflow.mjs "./新电脑 配置/skills"
 
 开任务分支前，先在项目的基准分支执行 `git pull --ff-only`。提交正文写明改动原因、主要变化和已执行的验证。代码复查和离线验证通过后，推送任务分支，并用该远端提交作为部署依据。
 
-`graph-demo` 用于试跑并行汇合、返工和轨迹校验。试点验收覆盖隔离配置中的复制、初始化和本地状态流转。macOS、Linux、Windows 的工具链和 Agent 加载结果以各环境的实测为准，部署和现场验收按项目分别记录。
+`graph-demo` 用于试跑并行汇合、返工和轨迹校验。试点覆盖隔离配置中的复制、初始化和本地状态流转。
 
 ## 仓库结构
 
