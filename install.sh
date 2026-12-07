@@ -172,10 +172,10 @@ AGENTS="$(normalize_list "$AGENTS")"
 HOSTS="$(normalize_list "$HOSTS")"
 
 for a in $AGENTS; do
-  case " $ALL_AGENTS " in *" $a "*) ;; *) echo "未知 agent: $a（可选：$ALL_AGENTS）" >&2; exit 2 ;; esac
+  case " $ALL_AGENTS " in *" $a "*) ;; *) echo "未知 agent: ${a}（可选：${ALL_AGENTS}）" >&2; exit 2 ;; esac
 done
 for h in $HOSTS; do
-  case " $ALL_HOSTS " in *" $h "*) ;; *) echo "未知托管平台: $h（可选：$ALL_HOSTS）" >&2; exit 2 ;; esac
+  case " $ALL_HOSTS " in *" $h "*) ;; *) echo "未知托管平台: ${h}（可选：${ALL_HOSTS}）" >&2; exit 2 ;; esac
 done
 
 if [ "$AGENTS_GIVEN" = 0 ] && [ "$NO_INPUT" = 0 ] && [ "$ASSUME_YES" = 0 ] && [ -t 0 ] && [ "$DRY_RUN" = 0 ]; then
@@ -275,15 +275,15 @@ fi
 cli_install_hint() {
   local name="$1" pkg="$2" url="$3"
   if command -v brew >/dev/null 2>&1; then
-    if confirm_install "是否执行 brew install $pkg？"; then run brew install "$pkg"; fi
+    if confirm_install "是否执行 brew install ${pkg}？"; then run brew install "$pkg"; fi
   elif command -v apt-get >/dev/null 2>&1 \
     && LC_ALL=C apt-cache policy "$pkg" 2>/dev/null | grep -q 'Candidate: [0-9]'; then
-    if confirm_install "是否执行 apt-get install $pkg？"; then
+    if confirm_install "是否执行 apt-get install ${pkg}？"; then
       run as_root apt-get update -qq
       run as_root apt-get install -y "$pkg"
     fi
   else
-    echo "未找到 $name，且当前系统没有可用的安装源。请手动安装：$url" >&2
+    echo "未找到 ${name}，且当前系统没有可用的安装源。请手动安装：$url" >&2
   fi
 }
 
@@ -356,7 +356,7 @@ sync_tree() {
       target="$dest/$name"
       if [ -e "$target" ] || [ -L "$target" ]; then
         if [ "$FORCE" = 0 ]; then
-          echo "跳过已存在：$target（--force 覆盖）"
+          echo "跳过已存在：${target}（--force 覆盖）"
           continue
         fi
         run rm -rf "$target"
@@ -389,43 +389,41 @@ overlay_tree() {
   echo "$label -> $dest"
 }
 
-target_dirs() {
-  local kind="$1" dirs=""
-  if has_agent claude; then dirs+=" $CLAUDE_DIR/$kind"; fi
-  if has_agent codex; then dirs+=" $CODEX_HOME/$kind"; fi
-  if [ -z "$dirs" ]; then
-    if [ -d "$CLAUDE_DIR" ]; then dirs+=" $CLAUDE_DIR/$kind"; fi
-    if [ -d "$CODEX_HOME" ]; then dirs+=" $CODEX_HOME/$kind"; fi
-  fi
-  if [ -z "$dirs" ]; then dirs="$CLAUDE_DIR/$kind"; fi
-  printf '%s' "$dirs"
-}
+install_roots=()
+if [ -n "$AGENTS" ]; then
+  if has_agent claude; then install_roots+=("$CLAUDE_DIR"); fi
+  if has_agent codex; then install_roots+=("$CODEX_HOME"); fi
+else
+  if [ -d "$CLAUDE_DIR" ]; then install_roots+=("$CLAUDE_DIR"); fi
+  if [ -d "$CODEX_HOME" ]; then install_roots+=("$CODEX_HOME"); fi
+fi
+if [ -z "${install_roots[0]:-}" ]; then install_roots=("$CLAUDE_DIR"); fi
 
 if [ "$INSTALL_SKILLS" = 1 ]; then
   say "安装 skills"
-  for dest in $(target_dirs skills); do
-    sync_tree "$REPO_DIR/skills" "$dest" "skills"
+  for install_root in "${install_roots[@]}"; do
+    sync_tree "$REPO_DIR/skills" "$install_root/skills" "skills"
   done
 fi
 
 if [ "$INSTALL_FLOWS" = 1 ]; then
   say "安装流程"
-  for dest in $(target_dirs flows); do
-    sync_tree "$REPO_DIR/flows" "$dest" "flows"
+  for install_root in "${install_roots[@]}"; do
+    sync_tree "$REPO_DIR/flows" "$install_root/flows" "flows"
   done
 fi
 
 if [ -n "$WORKSPACE" ]; then
   if [ "$INSTALL_SKILLS" = 1 ] && [ -d "$WORKSPACE_DIR/skills" ]; then
-    say "叠加工作区 skills（$WORKSPACE）"
-    for dest in $(target_dirs skills); do
-      overlay_tree "$WORKSPACE_DIR/skills" "$dest" "workspace skills"
+    say "叠加工作区 skills（${WORKSPACE}）"
+    for install_root in "${install_roots[@]}"; do
+      overlay_tree "$WORKSPACE_DIR/skills" "$install_root/skills" "workspace skills"
     done
   fi
   if [ "$INSTALL_FLOWS" = 1 ] && [ -d "$WORKSPACE_DIR/flows" ]; then
-    say "叠加工作区 flows（$WORKSPACE）"
-    for dest in $(target_dirs flows); do
-      overlay_tree "$WORKSPACE_DIR/flows" "$dest" "workspace flows"
+    say "叠加工作区 flows（${WORKSPACE}）"
+    for install_root in "${install_roots[@]}"; do
+      overlay_tree "$WORKSPACE_DIR/flows" "$install_root/flows" "workspace flows"
     done
   fi
 fi

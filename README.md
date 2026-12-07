@@ -25,12 +25,27 @@ cd agent-workflow
 
 然后在项目里对 Claude 说「走文档先行流程」，或使用 `/flow-runner doc-first`。
 
+## 新电脑接入试点
+
+使用 Node.js 18 或以上版本，从仓库根目录执行仅复制入口。以下命令可以在隔离目录中试装，路径中的空格保留在引号内。
+
+```sh
+node scripts/install-workflow.mjs "./新电脑 配置/skills"
+```
+
+把参数换成当前 Agent 的技能目录即可正式放置技能。命令只复制 `personal-dev-workflow` 和 `technical-doc-templates`，后者随附 Markdown 接口契约、Markdown 后端实现文档与 HTML 接口速查三个模板。相同版本可以重复运行。同名内容有冲突时会保留现有文件并报错。仅复制入口无需安装系统包或登录托管平台。需要同时安装其他流程、CLI 和插件时，继续使用上面的 Bash 安装入口。
+
+技能加载后，要求 Agent 按 `personal-dev-workflow` 审查需求。三份技术文档复审通过后开任务分支。代码复查通过后做离线验证，真实环境先部署再联调和验收。项目的验收标准和操作权限按项目约定提供。
+
+`graph-demo` 用于试跑并行汇合、返工和轨迹校验。试点验收覆盖隔离配置中的复制、初始化和本地状态流转。macOS、Linux、Windows 的工具链和 Agent 加载结果以各环境的实测为准，部署和现场验收按项目分别记录。
+
 ## 仓库结构
 
 | 路径 | 说明 |
 |---|---|
 | `install.sh` | 安装 Node.js、Claude Code、skills、flows，并合并插件配置 |
-| `skills/` | 通用 skills：`flow-runner`、`git-action`、`df-implement`、`df-verify`、`code-review`、`plan-code`、`docs-steward`、`repository-docs`；Claude Code 与 Codex 共用 |
+| `scripts/install-workflow.mjs` | 仅复制个人开发流程及技术文档模板到指定技能目录 |
+| `skills/` | Claude Code 与 Codex 共用技能，包含流程执行、代码审查、个人开发流程与技术文档模板 |
 | `flows/` | 通用流程：`doc-first`、`lite`、`hotfix`、`dev-docs`、`ppt`，以及 v3 示例 `graph-demo`；含各流程的 `flow.yaml`、`policy.yaml`、阶段文档和项目模板；两个 agent 共用 |
 | `editor/` | 可视化流程编辑器（本地 Node 服务 + 单页 HTML，无需构建、无外部依赖） |
 | `examples/profile.yaml` | 项目级 git 动作档案示例 |

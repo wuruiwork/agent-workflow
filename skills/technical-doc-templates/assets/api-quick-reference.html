@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>〈模块名〉接口文档</title>
+<style>
+:root{color-scheme:light;--ink:#17212b;--muted:#596775;--line:#dce3e8;--accent:#176b87;--wash:#f3f7f9}
+*{box-sizing:border-box}body{margin:0;background:#eef2f4;color:var(--ink);font:15px/1.65 "Segoe UI","Microsoft YaHei",sans-serif}
+main{max-width:1080px;margin:32px auto;padding:42px 54px;background:white;box-shadow:0 8px 30px #18324414}
+h1{font-size:30px;margin:0 0 8px}h2{font-size:22px;margin:38px 0 14px;padding-bottom:8px;border-bottom:2px solid var(--line)}h3{font-size:18px;margin:28px 0 10px;color:var(--accent)}h4{font-size:16px;margin:22px 0 8px}
+p{margin:8px 0 14px}.meta{color:var(--muted);margin:0 0 24px}table{border-collapse:collapse;width:100%;margin:12px 0 22px;font-size:14px}th,td{border:1px solid var(--line);padding:8px 11px;text-align:left;vertical-align:top}th{background:var(--wash);font-weight:650}code{background:#f1f4f6;border-radius:3px;padding:1px 5px;font:13px Consolas,monospace}pre{background:#f1f4f6;border-radius:5px;padding:10px 12px;overflow:auto}pre code{background:none;padding:0}.note{padding:10px 14px;border-left:3px solid var(--accent);background:var(--wash);color:var(--muted)}
+details.op{border:1px solid var(--line);border-radius:6px;margin:10px 0;background:#fff;overflow:hidden}
+details.op[open]{box-shadow:0 2px 10px #18324410}
+details.op>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--wash);font-weight:600;user-select:none}
+details.op>summary::-webkit-details-marker{display:none}
+details.op>summary:hover{background:#e9f1f4}
+.tag{flex:0 0 auto;font:600 11px/1 "Segoe UI","Microsoft YaHei";padding:4px 7px;border-radius:4px;border:1px solid}
+.tag.new{color:#2e7d32;background:#e8f5e9;border-color:#a5d6a7}
+.tag.mod{color:#e65100;background:#fff3e0;border-color:#ffcc80}
+.tag.keep{color:#596775;background:#f1f4f6;border-color:#dce3e8}
+.badge{flex:0 0 auto;font:700 12px/1 Consolas,monospace;color:#fff;padding:5px 8px;border-radius:4px;letter-spacing:.3px;min-width:46px;text-align:center}
+.badge.post{background:#49cc90}.badge.get{background:#61affe}.badge.ws{background:#176b87}.badge.push{background:#9012fe}
+.op-title{font:600 14px Consolas,monospace;color:var(--ink)}
+.op-desc{color:var(--muted);font-weight:400;font-size:13px;margin-left:auto;text-align:right}
+.chev{flex:0 0 auto;width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .15s;margin-left:10px}
+details.op[open]>summary .chev{transform:rotate(45deg)}
+.op-body{padding:6px 16px 14px;border-top:1px solid var(--line)}
+.op-body table{margin:10px 0 14px}
+.toolbar{display:flex;gap:8px;margin:16px 0}
+.toolbar button{font:13px "Segoe UI","Microsoft YaHei";padding:6px 12px;border:1px solid var(--line);background:#fff;border-radius:5px;cursor:pointer;color:var(--accent)}
+.toolbar button:hover{background:var(--wash)}
+@media(max-width:700px){main{margin:0;padding:24px 18px}table{font-size:13px}th,td{padding:6px}.op-desc{display:none}}
+details.op>summary:focus-visible,.toolbar button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.op-title{min-width:0;overflow-wrap:anywhere}
+.table-scroll{overflow-x:auto}
+.chev{margin-left:auto}
+.op-desc+.chev{margin-left:10px}
+@media(max-width:700px){.op-desc+.chev{margin-left:auto}}
+@media print{body{background:#fff}main{margin:0;max-width:none;box-shadow:none}.toolbar{display:none}}
+</style>
+</head>
+<body>
+<main>
+  <h1>〈模块名〉接口文档</h1>
+  <p class="meta">〈协议、基础地址或文档状态〉 | 数据格式：UTF-8 JSON · <a href="〈完整接口文档链接〉">完整接口文档</a> · <a href="〈后端实现文档链接〉">后端实现文档</a></p>
+  <div class="toolbar">
+    <button type="button" id="toggleAll">展开全部</button>
+  </div>
+
+  <!-- 按功能复制 section，按接口复制 details；保留默认折叠。 -->
+  <section aria-labelledby="group-1">
+    <h2 id="group-1">1. 〈功能域〉</h2>
+    <details class="op">
+      <summary>
+        <!-- 状态 class 使用 new、mod、keep；方法 class 使用 post、get、ws、push 或对应方法。 -->
+        <span class="tag mod">修改</span><span class="badge post">POST</span>
+        <span class="op-title">〈路径或命令〉</span><span class="op-desc">〈一句话用途〉</span><span class="chev" aria-hidden="true"></span>
+      </summary>
+      <div class="op-body">
+        <!-- 修改项并列记录原接口与修改后影响调用的部分；其他项使用请求、响应等实际适用的小节。 -->
+        <p><strong>原接口</strong> · 〈简述现有请求、响应或行为〉</p>
+        <p><strong>修改后</strong> · 〈新增或变更的关键入参〉</p>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th scope="col">参数</th><th scope="col">位置</th><th scope="col">类型</th><th scope="col">必填</th><th scope="col">说明</th></tr></thead>
+            <tbody><tr><td><code>〈字段〉</code></td><td>〈位置〉</td><td>〈类型〉</td><td>〈是 / 否 / 条件〉</td><td>〈含义、默认值或约束〉</td></tr></tbody>
+          </table>
+        </div>
+        <p>〈关键响应、异常或后续操作〉</p>
+      </div>
+    </details>
+  </section>
+</main>
+<script>
+  (() => {
+    const button = document.getElementById('toggleAll');
+    const endpoints = Array.from(document.querySelectorAll('details.op'));
+    if (endpoints.length === 0) {
+      button.hidden = true;
+      return;
+    }
+
+    const syncLabel = () => {
+      button.textContent = endpoints.every(endpoint => endpoint.open) ? '收起全部' : '展开全部';
+    };
+
+    button.addEventListener('click', () => {
+      const shouldOpen = !endpoints.every(endpoint => endpoint.open);
+      endpoints.forEach(endpoint => { endpoint.open = shouldOpen; });
+      syncLabel();
+    });
+    endpoints.forEach(endpoint => endpoint.addEventListener('toggle', syncLabel));
+    syncLabel();
+  })();
+</script>
+</body>
+</html>

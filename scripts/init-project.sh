@@ -50,19 +50,19 @@ fi
 
 PROFILE="$PROJECT/.claude/flows/profile.yaml"
 if [ -f "$PROFILE" ] && [ "$FORCE" = 0 ]; then
-  echo "已存在 profile，未覆盖: $PROFILE（--force 覆盖）"
+  echo "已存在 profile，未覆盖: ${PROFILE}（--force 覆盖）"
 else
   mkdir -p "$(dirname "$PROFILE")"
   cp "$ROOT/examples/profile.yaml" "$PROFILE"
   FLOWS_YAML="[$(printf '%s' "$FLOWS" | sed 's/ /, /g')]"
   sed -i.bak "s|^flows:.*|flows: $FLOWS_YAML|" "$PROFILE"
   rm -f "$PROFILE.bak"
-  echo "已写入: $PROFILE（启用流程: $FLOWS）"
+  echo "已写入: ${PROFILE}（启用流程: ${FLOWS}）"
 fi
 
 POLICY="$PROJECT/.skillgate/done.yaml"
 if [ -f "$POLICY" ] && [ "$FORCE" = 0 ]; then
-  echo "已存在策略，未覆盖: $POLICY（流程 gate 请手动合并）"
+  echo "已存在策略，未覆盖: ${POLICY}（流程 gate 请手动合并）"
 else
   mkdir -p "$(dirname "$POLICY")"
   TEMPLATE="$ROOT/flows/$PRIMARY_FLOW/project-template/.skillgate/done.yaml"
@@ -74,7 +74,7 @@ else
     echo "未知流程: $PRIMARY_FLOW" >&2
     exit 1
   fi
-  echo "已写入: $POLICY（按 $PRIMARY_FLOW 生成；记得把 tests-pass 换成项目测试命令）"
+  echo "已写入: ${POLICY}（按 $PRIMARY_FLOW 生成；记得把 tests-pass 换成项目测试命令）"
 fi
 
 # v3 图流程需要额外的轨迹校验脚本和流程快照；v2 项目不增加任何文件。
@@ -115,9 +115,9 @@ done
 cat <<EOF
 
 完成。下一步：
-  1. 编辑 $PROFILE，确认远端名、分支规则和 MR 目标。
+  1. 编辑 ${PROFILE}，确认远端名、分支规则和 MR 目标。
   2. 把 $POLICY 的 tests-pass 改成项目真实测试命令。
   3. 需要可视化调整时：
        $ROOT/scripts/open-editor.sh --project "$PROJECT"
-  4. 在项目里对 Claude 说「走文档先行流程」或「/flow-runner $PRIMARY_FLOW」。
+  4. 在项目里对 Claude 说「走文档先行流程」或「/flow-runner ${PRIMARY_FLOW}」。
 EOF
