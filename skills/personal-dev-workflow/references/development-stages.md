@@ -14,7 +14,7 @@
 
 ## 2. 编写三份技术文档
 
-调用 [technical-doc-templates](../../technical-doc-templates/SKILL.md)，使用它的三份原始模板。三份文档采用相同的功能分组、接口标识和需求版本。
+文档会话读取 [technical-doc-templates](../../technical-doc-templates/SKILL.md) 和其 `assets/` 中对应的原始模板，将成品写入当前任务的 `.tmp/<任务名>/`。以下路径相对于该技能目录，成品沿用模板文件名。三份文档采用相同的功能分组、接口标识和需求版本。
 
 | 产物 | 模板 | 要点 |
 | --- | --- | --- |

@@ -49,7 +49,7 @@ node scripts/install-workflow.mjs "./新电脑 配置/skills"
 
 把参数换成当前 Agent 的技能目录即可正式放置技能。命令只复制 `personal-dev-workflow` 和 `technical-doc-templates`，后者随附 Markdown 接口契约、Markdown 后端实现文档与 HTML 接口速查三个模板。相同版本可以重复运行。同名内容有冲突时会保留现有文件并报错。仅复制入口无需安装系统包或登录托管平台。需要同时安装其他流程、CLI 和插件时，继续使用上面的 Bash 安装入口。
 
-技能加载后，要求 Agent 按 `personal-dev-workflow` 审查需求。三份技术文档复审通过后开任务分支。代码复查通过后做离线验证，真实环境先部署再联调和验收。项目的验收标准和操作权限按项目约定提供。
+技能加载后，要求 Agent 按 `personal-dev-workflow` 审查需求。进入文档阶段时，工作流调用 `technical-doc-templates`。也可单独调用该技能，按其自带模板在目标项目的 `.tmp/<任务名>/` 生成 `api-contract.md`、`backend-implementation.md` 和 `api-quick-reference.html`。完整流程在三份文档复审通过后开任务分支。代码复查通过后做离线验证，真实环境先部署再联调和验收。项目的验收标准和操作权限按项目约定提供。
 
 每个任务生成的 Markdown、HTML 和验收材料放在 `.tmp/<任务名>/`，由 Git 忽略。用户决定何时生成、保留哪些文件及如何发布。仓库内的文档更新集中在 README、AGENTS 等长期维护的说明。[本仓库约定](AGENTS.md)
 
