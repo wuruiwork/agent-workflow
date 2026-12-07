@@ -57,11 +57,34 @@ node scripts/install-workflow.mjs "./新电脑 配置/skills"
 
 `graph-demo` 用于试跑并行汇合、返工和轨迹校验。试点覆盖隔离配置中的复制、初始化和本地状态流转。
 
-## 逐任务选择模型与推理级别
+## 按会话角色使用固定模型与推理级别
 
-需要独立会话时，在任务卡写明目标宿主支持的 `model`、`reasoning_effort`、分配依据和生效范围。用户指定的字段优先，调度按任务补齐其余字段，并用宿主的原生启动参数派单。普通单会话步骤继续在当前会话执行。
+Codex 的内置会话配置由 [session-models.json](skills/personal-dev-workflow/references/session-models.json) 维护。
 
-每次启动或重派保留尝试编号和请求参数，并用该会话的宿主证据核对实际值。宿主无法设置任一字段时暂停该项委派。回执分别记录无法核实的字段和已证实的差异。[派单示例与回执](skills/personal-dev-workflow/references/multi-session.md#派单与交接) · [流程调度规则](skills/flow-runner/SKILL.md#独立会话派单)
+- `gpt-6.2-sol / medium` 对应 `dispatch`、`requirements`、`documentation`、`offline-test`、`deployment`。
+- `gpt-6.2-sol / high` 对应 `implementation`。
+- `gpt-6.2-astra / high` 对应 `doc-review`、`code-review`、`integration`。
+
+在本仓库根目录查询实施会话。使用已安装技能时，把脚本路径换成宿主实际加载的 `personal-dev-workflow` 目录下的同名脚本。
+
+```bash
+node skills/personal-dev-workflow/scripts/resolve-session-model.mjs implementation --host codex --project .
+```
+
+要为项目长期覆盖某个角色，在项目的 `.claude/flows/session-models.json` 添加该宿主和角色的完整组合。例如将 Codex 实施会话设为以下组合。其他宿主按相同结构配置各自支持的角色组合。
+
+```json
+{
+  "codex": {
+    "implementation": {
+      "model": "gpt-6.2-astra",
+      "reasoning_effort": "high"
+    }
+  }
+}
+```
+
+单次任务明确指定的字段用 `--model` 或 `--reasoning-effort` 传入，剩余字段沿用角色固定值。确认宿主支持该组合后，用两个原生参数启动。已有会话先核对作用域和实际配置再接续。[角色与派单回执](skills/personal-dev-workflow/references/multi-session.md#派单与交接) · [流程调度](skills/flow-runner/SKILL.md#独立会话派单)
 
 ## 仓库结构
 

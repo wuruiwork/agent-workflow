@@ -1,0 +1,40 @@
+{
+  "codex": {
+    "dispatch": {
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "medium"
+    },
+    "requirements": {
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "medium"
+    },
+    "documentation": {
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "medium"
+    },
+    "doc-review": {
+      "model": "gpt-6.2-astra",
+      "reasoning_effort": "high"
+    },
+    "implementation": {
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "high"
+    },
+    "code-review": {
+      "model": "gpt-6.2-astra",
+      "reasoning_effort": "high"
+    },
+    "offline-test": {
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "medium"
+    },
+    "integration": {
+      "model": "gpt-6.2-astra",
+      "reasoning_effort": "high"
+    },
+    "deployment": {
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "medium"
+    }
+  }
+}
