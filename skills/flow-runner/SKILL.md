@@ -119,12 +119,13 @@ flows: [doc-first, hotfix]
    - `type: doc`：读取 `<flows>/<flow>/<ref>`，按文档执行。
    - `type: skill`：调用 `ref` 对应的 skill（Claude Code 用 `Skill` 工具；Codex 读取并执行该 skill 的 `SKILL.md`）。
      - 该阶段 `approval: true` 时，先读产物当前 `status`，按「审批阶段的两遍执行」决定本次是设计轮还是实现轮。
+     - `df-implement` 或已有任务卡的阶段按「按任务执行阶段」逐项调度。需要独立会话时按「独立会话派单」启动。
    - 调用 `plan-code` 时，要求它把设计文档写到 `docs/specs/current/00-plan.md`；设计轮传 `PLAN_ROUND=design` 并要求 `status: draft`，实现轮传 `PLAN_ROUND=implement` 并要求完成后 `status: implemented`。如果它写到 `.tmp`，复制到目标路径。
 4. 阶段产物完成后的处理：
    - 检查产物路径和 frontmatter 状态。
    - `approval: true` 的 `type: doc` 阶段：产物为草案时停止并询问用户；用户确认后只把 frontmatter `status` 改为 `approved`，不改正文。
    - `approval: true` 的 `type: skill` 阶段：设计轮产物为 `draft` 时停止并询问用户，不执行钩子、不推进 phase；用户确认后只把 `status` 改为 `approved`，立即重新进入同一阶段执行实现轮。
-   - 实现轮产物达到阶段 gate 后，才继续执行钩子和 `skillgate phase`。
+   - 实现轮产物达到阶段门禁，并核对相关独立会话的配置回执及异常处置后，才继续执行钩子和 `skillgate phase`。
 5. 执行阶段钩子：
    - 读取项目 `.claude/flows/profile.yaml`（`profile.local.yaml` 覆盖本机差异）；不存在时跳过本步骤，行为与旧版一致。
    - 取 flow.yaml 中该 stage 的 `hooks`；每个 hook 必须是 flow.yaml 顶层 `checkpoints` 声明过的值。
@@ -148,6 +149,18 @@ flows: [doc-first, hotfix]
 
    全部通过后执行该 stage 的 `finish` 钩子（典型绑定是 push + mr）；没有绑定则提示用户可以 `git push`。push 时由 hook / CI 再次校验。
 
+### 按任务执行阶段
+
+- `df-implement` 读取已批准的 `20-tasks.md`，选出依赖已满足的具体任务 ID 并传给阶段 skill。根据每项任务的状态、配置和回执逐项调度，达到实现阶段的完成条件后汇总并推进。返工按审查指出的任务 ID 执行。`plan-code` 实现轮按已批准的 `00-plan.md` 区分普通实现步骤和独立会话项，后者同样传具体会话 ID。委派时一并传入本次尝试编号和可写范围，返回后由阶段负责人汇总。
+- 普通单会话步骤继续在当前会话调用 skill。独立会话按各卡的生效范围和组合启动，同一阶段已分配不同组合的任务须在不同会话执行。任务有明确配置要求时，接续已有会话前须用宿主证据核对配置，并确认该会话可承担此任务。阶段仍由主 runner 推进。
+- 同一阶段内共享任务清单或实现记录的任务按依赖顺序串行执行。恢复时先核对任务状态、会话和已有回执。运行中的任务等待或接续原会话，已完成工作只接续验收及后续动作。必保配置有未决项时暂缓受影响的验收，其余独立工作可继续。
+
+### 独立会话派单
+
+1. **准备任务卡。** 从已批准的任务、会话项或明确的阶段委派生成稳定的任务 ID 和写入范围。在现有任务记录写 `model`、`reasoning_effort`、分配依据、生效范围（任务、会话、阶段或产物）及宿主能力来源。覆盖该任务的用户指定字段逐项优先，按目标宿主当前支持的组合补齐其余字段。普通低风险工作选能力足够的组合，复杂变更和独立复审按依赖、影响和审查范围提高配置。查不到可用组合时标为待定。用户指定组合不可用时保留请求、报告可选组合，改值需用户确认。
+2. **提交原生参数。** 在已有授权、依赖和阶段门禁满足后，确认宿主启动工具能同时显式设置两项参数。缺任一设置能力时暂停该项派单并记录限制。调用前追加尝试编号和请求，在原生调用中传入所选组合，随后记录提交参数、调用证据、会话标识或启动结果。工具拒绝或失败时保留错误，结果不明时先核查是否已有会话。恢复同一会话沿用其尝试。改派或换配置时重新检查目标宿主，追加尝试并关联前次及原因，移交剩余工作和已有证据。
+3. **记录回执。** 调度将任务 ID、尝试编号、会话标识、请求值及宿主可信运行元数据中的实际值写回任务记录。各字段无证据时记 `未知`。两项相等且均有证据记 `一致`。任何已知项不同记 `不符`，附请求和实际值，评估影响后重派或按已获授权的例外接续。缺证据且未发现差异记 `不可核实`，确认未启动记 `未启动`。调用参数和执行者自述不能单独证明实际值。保留产物、自检等业务回执，必保配置须经核实或明确处置后才能验收。
+
 ### 审批阶段的两遍执行
 
 `approval: true` 的 `type: skill` 阶段用两遍执行同一个阶段；`.skillgate/phase` 只在实现轮完成后推进。
@@ -158,7 +171,7 @@ flows: [doc-first, hotfix]
 | 实现轮 | `status: approved`（或用户本轮明确确认） | `PLAN_ROUND=implement`：按已确认文档实现 | `implemented` | 检查产物后执行阶段钩子，再 `skillgate phase <stage>` |
 
 - 用户确认时，runner 只修改 frontmatter 的 `status: draft` → `approved`，不改正文；随后重入同一阶段。
-- 恢复会话时按产物状态续跑：`draft` → 先问用户是否确认；`approved` → 直接实现轮；`implemented` → 直接执行阶段钩子和 `phase`。
+- 恢复会话时按产物状态续跑：`draft` → 先问用户是否确认；`approved` → 进入实现轮，接续剩余工作；`implemented` → 先按计划逐项核对独立会话的配置回执。已知不符须记录重派结果或获准的例外，必保配置核实或明确处置后才继续阶段钩子和 `phase`。使用已有产物和自检证据，避免重复实现。
 - 设计轮禁止写功能代码；实现轮要求 `status` 已为 `approved`，否则退回设计轮等待确认。
 - 未声明 `approval: true` 的 `type: skill` 阶段保持一遍执行。
 
@@ -200,7 +213,7 @@ retention:
 - 脚本：`<本 skill 目录>/scripts/flow-state.mjs`（Claude Code 安装后通常是 `~/.claude/skills/flow-runner/scripts/flow-state.mjs`；Codex 在 `~/.codex/skills/...`）。
 - 本地状态：`.skillgate/flow-state.json`（不提交）。
 - 执行轨迹：`<flow.artifacts>/flow-trace.json`（提交，供 CI 校验）。
-- 只允许通过脚本读写这两个文件；不要手改，也不要用 `skillgate phase` 推进 v3 流程。
+- 由状态脚本写入这两个文件。用 `status` 查询当前状态，可读取执行轨迹核对历史访问。不要手改文件，也不要用 `skillgate phase` 推进 v3 流程。
 - 常用命令（`<flow.yaml>` 是按「流程目录解析」找到的文件，`<project>` 是项目根目录）：
 
   ```bash
@@ -216,47 +229,54 @@ retention:
 
 1. **读取状态**
    - 运行 `status`。没有状态文件时会自动初始化。
-   - `finished: true`：跳到第 8 步。
+   - 将 `ready` 视作待启动，`active` 视作已执行 `start`、待接续或待完成。用阶段 ID 和本次访问序号（`visits[<stage>] + 1`，未访问过从 1 算）关联调度记录。任务清单尚不存在时，可在项目约定的当前 feature 工作记录中先建阶段委派卡。调度记录由主 runner 维护。
+   - 根据 `flow-trace.json` 的 `events`（`stage`、`visit`、`outcome`）及派单尝试与钩子记录核对已完成访问的 `stage_end`，用 `status` 的 `ready`、`active` 与 `visits` 定位当前访问。回边清除 `completed` 标记后，已完成的访问仍沿用轨迹中的业务结果。依第 6 步补齐确认尚未执行的钩子，再派发依赖该访问的下游阶段。
+   - `finished: true`：处理完尚待执行的阶段钩子后进入第 8 步。
    - `ready` 为空且 `active` 为空但未结束：报告卡住（通常是图结构或门禁问题），停止。
 
 2. **决定执行方式**
-   - `approval: true` 的阶段永远由主 agent 串行执行；多个阶段同时 ready 时，先把 approval 阶段逐个处理完，再处理其余阶段。
-   - 有多个非 approval 的 ready 阶段，且当前环境支持子 agent（Claude Code 的 Agent/Task 能力）：按并发组执行，默认最多 4 个（可用环境变量 `FLOW_MAX_PARALLEL` 调整）。
-   - 只有单个 ready 阶段，或环境不支持子 agent（例如没有并发能力的 Codex）：串行执行，流程语义不变。
+   - 先按第 4 步接续 `active`，并保留仍在运行的会话与写入范围。只有与它们独立的 `ready` 工作可以先推进。
+   - `approval: true` 的阶段由主 agent 串行执行；多个阶段同时 ready 时优先处理审批阶段。
+   - 有多个非审批的 ready 阶段时，在获准委派且宿主支持两项原生设置的前提下，按并发组执行。默认最多 4 个（可用环境变量 `FLOW_MAX_PARALLEL` 调整）。每项委派按「独立会话派单」单独检查，确认配置后才进入本次组及 `start`。配置未就绪的委派保留 `ready`，记录阻塞并继续独立工作。
+   - 无独立委派或特定配置要求的阶段可在主会话串行执行，包括仅有单个 ready 阶段或宿主没有子 agent 能力的情况。`implement`、`fix` 等有任务卡的阶段按「按任务执行阶段」处理，阶段的图状态仍由主 runner 维护。
 
 3. **回环重入**
-   - 如果 `visits[<stage>] > 0`，说明这个阶段是回边重新激活的：执行前先把该阶段产物的 frontmatter `status` 重置为 `draft`，并在输出里说明。不要复用上一次的 `pass`/`done` 产物。
-   - `approval: true` 的阶段仍按「审批阶段的两遍执行」处理；只有实现轮达到 gate 后才调用 `complete`。
+   - `ready` 且 `visits[<stage>] > 0` 表示回边重新激活。启动本轮前只把本阶段产物的 frontmatter `status` 重置为 `draft` 一次，在本次访问记录中标记并报告。已 `active` 的同一轮保留现有成果和审批状态。需要换会话时重新检查配置，关联前一次派单。
+   - `approval: true` 的文档阶段保持 `active`，直到产物获准。需审批的 skill 按「审批阶段的两遍执行」处理，实现轮达到门禁后才调用 `complete`。
 
 4. **执行阶段**
-   - 执行前先对每个准备执行的阶段调用 `start --stage <id>`；返回错误就停止。
+   - 仅对要执行的 `ready` 阶段调用一次 `start --stage <id>`，成功后才执行阶段或调用宿主启动 worker。`start` 报错时停止该阶段并重新读取图状态核对此次转换；依状态接续，避免重复 `start`。
+   - 对 `active` 阶段直接查已有访问记录、宿主会话和回执。运行中则等待或接续同一会话，已返回结果则用同一次回执继续后续检查。主会话执行到审批点时按当前产物状态恢复。记录缺失或启动结果不明时，先核对会话及业务产物；前次是否已启动或完成仍不明时保持阻塞。
+   - worker 调用失败时记录启动问题和尝试，阶段保持 `active`。启动结果不明时先确定原会话是否存在。确认未启动、或原会话已停止且无可用结果时，按派单规则追加尝试，从已核对的剩余工作接续同一轮，保持 `active`，不再次 `start`。启动失败、失联和配置回执异常都不能作为业务 `fail` 传给 `complete`。
    - `type: doc`：读取 `<flows>/<flow>/<ref>`，按文档执行。
-   - `type: skill`：调用 `ref` 对应的 skill；子 agent 场景下让它读取并执行对应 `SKILL.md`。
+   - `type: skill`：调用 `ref` 对应的 skill，传入该阶段声明的产物路径；子 agent 场景下让它读取并执行对应 `SKILL.md`。以 `graph-demo` 为例，设计和任务清单分别达到 `done` 与 `approved` 方可实现，返工从 `35-review.md` 取需退回的具体任务，并将本轮实现记录写到 `36-fix.md` 供阶段门禁核对。
    - 子 agent 的边界（必须在 prompt 里写明）：
      - 只做本阶段工作，只写本阶段产物和必要文件；
      - 不写 `.skillgate/flow-state.json`、不写 `flow-trace.json`、不跑 git、不修改其他阶段产物；
      - 不执行 `task_end` 钩子；如果阶段 skill 需要中间提交，让它返回已完成的 task 和路径列表，由主 runner 在整组结束后串行调用 `git-action`（`PARTIAL_SCOPE: true`）；
-     - 返回 JSON：`{ outcome, changedPaths, artifactStatus, taskEnds, error }`；`outcome` 必须由产物实际状态决定，不能猜。
-   - 同一并发组内检查写集重叠：两个阶段报告了相同路径 → 立即停止，报告路径并要求用户改为串行或拆分阶段。不要带着重叠写集继续提交。
+     - 返回 JSON：`{ taskId, attemptId, outcome, changedPaths, artifactStatus, taskEnds, error }`，可附宿主运行证据的位置。`outcome` 以实际业务产物为依据，调度另行记录会话标识及配置核对结果。
+   - 任一 worker 返回即保存业务回执和改动路径，恢复时直接读取。同一并发组内检查写集重叠：两个阶段报告了相同路径 → 立即停止，报告路径并要求用户改为串行或拆分阶段。不要带着重叠写集继续提交。
 
 5. **记录结果**
-   - 并发组要等整组子 agent 返回后再处理，按阶段声明顺序逐个调用 `complete`。
+   - 并发组要等整组拿到有效业务回执并检查写集后再处理，按阶段声明顺序逐个调用 `complete`。本轮若有派单阻塞，保留其余会话的已到回执，恢复后继续使用。恢复时查 `status` 和本次访问记录，只为已有有效业务结果且必保配置已核实或明确处置的 `active` 阶段调用 `complete`。
    - `complete` 会自行校验产物门禁：声明 `pass` 必须真的达到 gate，声明 `fail` 必须确实未达到。失败就停止，不要改参数重试。
-   - `--changed` 传入该阶段实际改动的路径（子 agent 返回值）；并发组用同一个 `--parallel-group` 标记，便于轨迹审计。
+   - 调用 `complete` 前在本次访问记录中保存业务结果、改动路径和待执行钩子。`--changed` 传入该阶段实际改动的路径（子 agent 返回值）；并发组用同一个 `--parallel-group` 标记，便于轨迹审计。
    - `complete` 返回新的 `ready` / `finished`；出现错误时原样报告并停止。
 
 6. **执行阶段钩子**
    - 只对 `outcome: pass` 的阶段执行 `stage_end` 钩子；`fail` 只用于走条件边或停止，不提交失败产物。
    - 同一并发组的钩子等整组结束后由主 runner **串行**执行，避免并发 commit/push。
    - 调用 `git-action` 时传 `PARTIAL_SCOPE: true` 和 `SCOPE`：本阶段 `changedPaths` + 本阶段产物 + 结束时的 `flow-trace.json`。
+   - 每个钩子调用前登记动作，返回后保存结果和执行证据。恢复时按本次访问的记录和 git 动作证据确认结果，只补执行已确认尚未执行的钩子。证据不足时暂停受影响的下游，已完成的阶段和动作沿用已有结果。
    - 如果流程刚结束、`complete` 返回 `finished: true`，但该阶段没有 commit 绑定：报告「flow-trace.json 尚未提交」，不要静默结束。
 
 7. **继续**
-   - 用 `complete` 返回的 `ready` 继续第 2 步；也可以重新运行 `status`。
+   - 重新运行 `status`，按当前 `ready` 与 `active` 继续第 2 步。
 
 8. **结束**
    - 运行 `npx --yes @reneza/skillgate@0.16.0 check`；未通过就停止并报告。
    - 对每个已完成的终点阶段执行一次 `finish` 钩子（按阶段声明顺序，串行）；没有绑定则提示用户可以 `git push`。
+   - 恢复时核对终点钩子记录和已执行动作的证据，从尚未完成的动作接续。
    - 报告 `flow-trace.json` 路径和轨迹事件数；如果它没有被提交，明确列为未完成项。
 
 ### v3 门禁说明

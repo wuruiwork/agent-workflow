@@ -57,6 +57,12 @@ node scripts/install-workflow.mjs "./新电脑 配置/skills"
 
 `graph-demo` 用于试跑并行汇合、返工和轨迹校验。试点覆盖隔离配置中的复制、初始化和本地状态流转。
 
+## 逐任务选择模型与推理级别
+
+需要独立会话时，在任务卡写明目标宿主支持的 `model`、`reasoning_effort`、分配依据和生效范围。用户指定的字段优先，调度按任务补齐其余字段，并用宿主的原生启动参数派单。普通单会话步骤继续在当前会话执行。
+
+每次启动或重派保留尝试编号和请求参数，并用该会话的宿主证据核对实际值。宿主无法设置任一字段时暂停该项委派。回执分别记录无法核实的字段和已证实的差异。[派单示例与回执](skills/personal-dev-workflow/references/multi-session.md#派单与交接) · [流程调度规则](skills/flow-runner/SKILL.md#独立会话派单)
+
 ## 仓库结构
 
 | 路径 | 说明 |
@@ -213,7 +219,7 @@ edges:
 - `join`：`any`（默认，条件分支汇合）或 `all`（fan-out 汇合）。
 - `limit`：边最多被穿越次数；每个环至少要有一条带 `limit` 的边。
 - 执行：`flow-runner` 用 skill 自带的 `scripts/flow-state.mjs` 维护 `.skillgate/flow-state.json`，并写出 `<产物目录>/flow-trace.json`。
-- 并发：支持子 agent 的环境会并发执行 ready 阶段；同一并发组的写集重叠时停止，git 动作由主 runner 串行执行。
+- 并发：宿主支持按任务设置两个启动参数时，可并发执行已获准委派的 ready 阶段；同一并发组的写集重叠时停止，git 动作由主 runner 串行执行。
 - CI：v3 的 `policy.yaml` 不生成线性 `phases` gate，改用 `flow-trace` command gate；新项目运行 `./scripts/init-project.sh` 会安装 `.claude/flows/flow-trace-check.mjs`、`flow-graph.mjs` 和流程快照。
 
 ## 可视化编辑器
