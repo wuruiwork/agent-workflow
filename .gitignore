@@ -2,6 +2,9 @@ node_modules/
 .DS_Store
 *.log
 
+# 每个任务的本地过程文档与验收材料
+/.tmp/
+
 # 工作区（缓存区）：编辑器写这里，发布仓库保持干净
 workspaces/
 

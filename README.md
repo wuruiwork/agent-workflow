@@ -37,6 +37,8 @@ node scripts/install-workflow.mjs "./新电脑 配置/skills"
 
 技能加载后，要求 Agent 按 `personal-dev-workflow` 审查需求。三份技术文档复审通过后开任务分支。代码复查通过后做离线验证，真实环境先部署再联调和验收。项目的验收标准和操作权限按项目约定提供。
 
+每个任务生成的 Markdown、HTML 和验收材料放在 `.tmp/<任务名>/`，由 Git 忽略。用户决定何时生成、保留哪些文件及如何发布。仓库内的文档更新集中在 README、AGENTS 等长期维护的说明。[本仓库约定](AGENTS.md)
+
 `graph-demo` 用于试跑并行汇合、返工和轨迹校验。试点验收覆盖隔离配置中的复制、初始化和本地状态流转。macOS、Linux、Windows 的工具链和 Agent 加载结果以各环境的实测为准，部署和现场验收按项目分别记录。
 
 ## 仓库结构

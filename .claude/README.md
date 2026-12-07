@@ -1,6 +1,8 @@
 # 本仓库的项目级流程配置
 
 `skills/` 和 `flows/` 是 `install.sh` 发布的基础配置，保持通用，不写入本项目的提交 / MR 策略。
+
+本仓库的任务 Markdown、HTML 和最终验收材料在 `.tmp/<任务名>/` 本地留存。执行本仓库的任务时按 [AGENTS.md](../AGENTS.md) 选择产物目录和可提交范围。
 本仓库特有的流程、skill 和 git 动作策略放在这里和缓存区：
 
 - `.claude/flows/profile.yaml`：启用 `doc-first`、`lite`、`hotfix`；git 动作策略为
