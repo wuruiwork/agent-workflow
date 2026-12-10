@@ -4,6 +4,10 @@
       "model": "gpt-6.2-sol",
       "reasoning_effort": "medium"
     },
+    "supervisor": {
+      "model": "gpt-6.2-astra",
+      "reasoning_effort": "high"
+    },
     "requirements": {
       "model": "gpt-6.2-sol",
       "reasoning_effort": "medium"

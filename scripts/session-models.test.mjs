@@ -47,12 +47,12 @@ function writeOverride(project, table) {
   return file;
 }
 
-test('九个内置角色按约定使用三个固定组合，查询可重复且不创建配置', (t) => {
+test('内置角色按约定使用三个固定组合，查询可重复且不创建配置', (t) => {
   const cwd = sandbox(t);
   const presets = [
     { model: 'gpt-6.2-sol', reasoning_effort: 'medium', roles: ['dispatch', 'requirements', 'documentation', 'offline-test', 'deployment'] },
     { model: 'gpt-6.2-sol', reasoning_effort: 'high', roles: ['implementation'] },
-    { model: 'gpt-6.2-astra', reasoning_effort: 'high', roles: ['doc-review', 'code-review', 'integration'] },
+    { model: 'gpt-6.2-astra', reasoning_effort: 'high', roles: ['supervisor', 'doc-review', 'code-review', 'integration'] },
   ];
   for (const { model, reasoning_effort, roles } of presets) {
     for (const role of roles) {
