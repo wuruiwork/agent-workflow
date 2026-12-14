@@ -1,0 +1,4 @@
+interface:
+  display_name: "文档可读性审查"
+  short_description: "从读者要完成的任务出发，找出冗余和误读风险，保留关键条件并给出改法"
+  default_prompt: "用 $personal-doc-review 从第一次接手的读者角度审阅这份文档，指出最影响理解或操作的地方，给出具体改法，先不改原文。"

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 const portableInstaller = path.join(repoRoot, 'scripts', 'install-workflow.mjs');
-const skillNames = ['personal-dev-workflow', 'technical-doc-templates'];
+const skillNames = ['personal-dev-workflow', 'technical-doc-templates', 'personal-doc-review'];
 const bash = '/bin/bash';
 const noBash = process.platform === 'win32' || !fs.existsSync(bash);
 
@@ -83,20 +83,47 @@ test('Node 接入在两套空白配置中安装相同技能与三个模板，并
   }
 });
 
+test('仅复制安装后，文档编写与独立复审能沿相对链接找到可读性规则', (t) => {
+  const sandbox = makeSandbox(t);
+  const target = path.join(sandbox, '新电脑 配置', 'skills');
+  assertSuccess(run(process.execPath, [portableInstaller, target], sandbox));
+
+  const workflow = path.join(target, 'personal-dev-workflow');
+  const review = path.join(target, 'personal-doc-review');
+  const entry = path.join(review, 'SKILL.md');
+  const guide = path.join(review, 'references', 'technical-review.md');
+  const stages = path.join(workflow, 'references', 'development-stages.md');
+
+  function assertLink(source, destination) {
+    const text = fs.readFileSync(source, 'utf8');
+    const links = Array.from(text.matchAll(/\]\(([^)#]+)(?:#[^)]*)?\)/g),
+      ([, href]) => path.resolve(path.dirname(source), href));
+    assert.ok(links.includes(destination), `${source} 未引用 ${destination}`);
+    assert.ok(fs.statSync(destination).isFile(), destination);
+  }
+  assertLink(path.join(workflow, 'SKILL.md'), entry);
+  assertLink(stages, entry);
+  assertLink(stages, guide);
+  assertLink(path.join(workflow, 'references', 'multi-session.md'), entry);
+  assertLink(entry, guide);
+});
+
 test('Node 接入保留不同版本并在写入任何新技能前报告冲突', (t) => {
   const sandbox = makeSandbox(t);
-  const target = path.join(sandbox, '自定义 技能');
-  const existing = path.join(target, 'technical-doc-templates');
-  const original = 'locally customized templates\n';
-  fs.mkdirSync(existing, { recursive: true });
-  fs.writeFileSync(path.join(existing, 'SKILL.md'), original);
+  for (const skill of skillNames) {
+    const target = path.join(sandbox, `自定义 ${skill}`, 'skills');
+    const existing = path.join(target, skill);
+    const original = 'locally customized skill\n';
+    fs.mkdirSync(existing, { recursive: true });
+    fs.writeFileSync(path.join(existing, 'SKILL.md'), original);
 
-  const result = run(process.execPath, [portableInstaller, target], sandbox);
-  assert.notEqual(result.status, 0);
-  assert.match(result.stdout + result.stderr, /technical-doc-templates/);
-  assert.deepEqual(fs.readdirSync(target), ['technical-doc-templates']);
-  assert.deepEqual(fs.readdirSync(existing), ['SKILL.md']);
-  assert.equal(fs.readFileSync(path.join(existing, 'SKILL.md'), 'utf8'), original);
+    const result = run(process.execPath, [portableInstaller, target], sandbox);
+    assert.notEqual(result.status, 0);
+    assert.ok((result.stdout + result.stderr).includes(skill));
+    assert.deepEqual(fs.readdirSync(target), [skill]);
+    assert.deepEqual(fs.readdirSync(existing), ['SKILL.md']);
+    assert.equal(fs.readFileSync(path.join(existing, 'SKILL.md'), 'utf8'), original);
+  }
 
   assert.equal(run(process.execPath, [portableInstaller], sandbox).status, 2);
 });

@@ -12,7 +12,7 @@
 
 | 环境 | 安装入口 | 1.0.0 验证范围 |
 | --- | --- | --- |
-| macOS（Apple Silicon） | Node.js 仅复制，或 Bash 完整安装与项目初始化 | 已用 Node.js 24.22.3 和 macOS 自带 Bash 3.2 验证技能复制、含空格和中文的路径、项目初始化与本地图流程。Codex 在两套隔离配置中都发现了两个技能 |
+| macOS（Apple Silicon） | Node.js 仅复制，或 Bash 完整安装与项目初始化 | 已用 Node.js 24.22.3 和 macOS 自带 Bash 3.2 验证技能复制、含空格和中文的路径、项目初始化与本地图流程。Codex 在两套隔离配置中都发现了 1.0.0 随附的两个技能 |
 | macOS（Intel） | 与 Apple Silicon 相同 | 待实机验证 |
 | Linux | Node.js 仅复制，或 Bash 完整安装与项目初始化 | 仓库的 PR CI 配置使用 Ubuntu 和 Node.js 22。1.0.0 的完整安装与 Agent 加载待验证 |
 | 原生 Windows（PowerShell / CMD） | Node.js 仅复制 | 待实机验证。完整安装和项目初始化走 Bash 环境 |
@@ -47,13 +47,34 @@ cd agent-workflow
 node scripts/install-workflow.mjs "./新电脑 配置/skills"
 ```
 
-把参数换成当前 Agent 的技能目录即可正式放置技能。命令只复制 `personal-dev-workflow` 和 `technical-doc-templates`，后者随附 Markdown 接口契约、Markdown 后端实现文档与 HTML 接口速查三个模板。相同版本可以重复运行。同名内容有冲突时会保留现有文件并报错。仅复制入口无需安装系统包或登录托管平台。需要同时安装其他流程、CLI 和插件时，继续使用上面的 Bash 安装入口。
+把参数换成当前 Agent 的技能目录即可安装。脚本会复制以下三个技能，无需安装系统包或登录托管平台。
 
-技能加载后，说「走开发流程」即可启动完整分工。主会话负责调度，独立监工跟踪派单和交付证据，需求、文档、复审、实施和测试按依赖交给各角色。在 Codex 桌面端可以一次约定「以后我说走开发流程，就为监工和各工作包新建侧栏独立聊天，按角色表分配模型和推理强度，允许调度在这些聊天里交接、跟进和安排返工」。把这项偏好保存在个人 Codex 指令 `~/.codex/AGENTS.md` 后，在新聊天中直接说「走开发流程」即可。调度沿用同一监工，返工回到原工作包聊天。只需需求审查时，可单独指定这一阶段。进入文档阶段时，工作流调用 `technical-doc-templates`。也可单独调用该技能，按其自带模板在目标项目的 `.tmp/<任务名>/` 生成 `<任务名>-api-contract.md`、`<任务名>-backend-implementation.md` 和 `<任务名>-api-quick-reference.html`。完整流程在三份文档复审通过后开任务分支。代码复查通过后做离线验证，真实环境先部署再联调和验收。项目的验收标准和操作权限按项目约定提供。
+| 技能 | 用途 |
+| --- | --- |
+| [personal-dev-workflow](skills/personal-dev-workflow/SKILL.md) | 按依赖派发需求、文档、复审、实施和测试任务 |
+| [technical-doc-templates](skills/technical-doc-templates/SKILL.md) | 生成 Markdown 接口契约、Markdown 后端实现文档和 HTML 速查页 |
+| [personal-doc-review](skills/personal-doc-review/SKILL.md) | 按目标读者试读，找出冗余、难以定位的条件和容易误解的步骤 |
+
+同版可重复安装。遇到同名但内容不同的技能，脚本保留现有文件并报错。已有本地定制时，可先试装到空目录，再对比合并。其他流程、CLI 和插件仍用上面的 Bash 入口安装。
+
+### 使用个人开发流程
+
+技能加载后，说「走开发流程」即可启动完整分工。主会话负责调度，独立监工跟踪派单和交付证据。只需需求审查时，可单独指定这一阶段。
+
+在 Codex 桌面端，可以把以下偏好保存在 `~/.codex/AGENTS.md` 中。调度沿用同一监工，返工回到原工作包聊天。
+
+> 以后我说「走开发流程」，就为监工和各工作包新建侧栏独立聊天，按角色表分配模型和推理强度，允许调度在这些聊天里交接、跟进和安排返工。
+
+文档负责人交审前先自查。独立复审人（`doc-review`）在同一次复审中检查**技术正确性**和**可读性**。调用方能否找到接入条件，联调人员能否看清变更，维护人员能否定位实现，都要用成品验证。两项均通过才确定实施计划。文档改动后，复审人重新核对新版。
+
+也可以单独使用文档技能。
+
+- 编写接口文档时，`technical-doc-templates` 默认生成 `<任务名>-api-contract.md`、`<任务名>-backend-implementation.md` 和 `<任务名>-api-quick-reference.html`。
+- 说「用 `$personal-doc-review` 看看这份文档，现场人员能照着做吗？」即可只读审稿。需要改稿时直接说「精简这份操作说明，保留限制和失败处理」。
 
 每个任务生成的 Markdown、HTML 和验收材料放在 `.tmp/<任务名>/`，由 Git 忽略。用户决定何时生成、保留哪些文件及如何发布。仓库内的文档更新集中在 README、AGENTS 等长期维护的说明。[本仓库约定](AGENTS.md)
 
-开任务分支前，先在项目的基准分支执行 `git pull --ff-only`。提交正文写明改动原因、主要变化和已执行的验证。代码复查和离线验证通过后，推送任务分支，并用该远端提交作为部署依据。
+实施计划确定后，先在项目的基准分支执行 `git pull --ff-only`，再开任务分支。提交正文写明改动原因、主要变化和已执行的验证。代码复查和离线验证通过后，推送任务分支，并用该远端提交作为部署依据。按项目约定的权限部署后，再进行联调和现场验收。
 
 `graph-demo` 用于试跑并行汇合、返工和轨迹校验。试点覆盖隔离配置中的复制、初始化和本地状态流转。
 
@@ -91,8 +112,8 @@ node skills/personal-dev-workflow/scripts/resolve-session-model.mjs implementati
 | 路径 | 说明 |
 |---|---|
 | `install.sh` | 安装 Node.js、Claude Code、skills、flows，并合并插件配置 |
-| `scripts/install-workflow.mjs` | 仅复制个人开发流程及技术文档模板到指定技能目录 |
-| `skills/` | Claude Code 与 Codex 共用技能，包含流程执行、代码审查、个人开发流程与技术文档模板 |
+| `scripts/install-workflow.mjs` | 把个人开发流程、技术文档模板和可读性审查技能复制到指定目录 |
+| `skills/` | Claude Code 与 Codex 共用技能，包含流程执行、代码审查、个人开发流程、技术文档模板与文档审查 |
 | `flows/` | 通用流程：`doc-first`、`lite`、`hotfix`、`dev-docs`、`ppt`，以及 v3 示例 `graph-demo`；含各流程的 `flow.yaml`、`policy.yaml`、阶段文档和项目模板；两个 agent 共用 |
 | `editor/` | 可视化流程编辑器（本地 Node 服务 + 单页 HTML，无需构建、无外部依赖） |
 | `examples/profile.yaml` | 项目级 git 动作档案示例 |
