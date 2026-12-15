@@ -47,15 +47,27 @@ cd agent-workflow
 node scripts/install-workflow.mjs "./新电脑 配置/skills"
 ```
 
-把参数换成当前 Agent 的技能目录即可安装。脚本会复制以下三个技能，无需安装系统包或登录托管平台。
+脚本复制以下四个技能，无需安装系统包或登录托管平台。
 
 | 技能 | 用途 |
 | --- | --- |
 | [personal-dev-workflow](skills/personal-dev-workflow/SKILL.md) | 按依赖派发需求、文档、复审、实施和测试任务 |
 | [technical-doc-templates](skills/technical-doc-templates/SKILL.md) | 生成 Markdown 接口契约、Markdown 后端实现文档和 HTML 速查页 |
 | [personal-doc-review](skills/personal-doc-review/SKILL.md) | 按目标读者试读，找出冗余、难以定位的条件和容易误解的步骤 |
+| [personal-knowledge](skills/personal-knowledge/SKILL.md) | 只读查询本地知识、核对交接、按授权保存发现并补办遗漏 |
 
-同版可重复安装。遇到同名但内容不同的技能，脚本保留现有文件并报错。已有本地定制时，可先试装到空目录，再对比合并。其他流程、CLI 和插件仍用上面的 Bash 入口安装。
+全新配置和同版重装可直接使用目标技能目录。脚本先预检全部技能。遇到同名异版或同名符号链接时保留目标并报错。复制中途失败时清理本次创建的技能目录。其他流程、CLI 和插件仍用上面的 Bash 入口安装。
+
+### 升级已定制的本机配置
+
+1. 核对已验证的远端提交和宿主实际加载的技能、指引路径。先在空目录试装四个技能，再用现有定制的隔离副本演练合并和回退。离线演练时，知识命令一律传隔离目录 `--root <绝对路径>`。
+2. 真实写入前，保存需变更的技能及指引的路径、原存在状态、文件 SHA-256 和可恢复副本。把流程技能的改动逐项合入本机版本，在全局指引追加知识短入口。保留已有的归档、发布和工位版本登记规则，以及原有专用技能和链接。
+3. 复读合并后的文件，用新会话核对宿主实际加载的版本、知识入口、角色查询、监工交接及原有指引。冲突或中断时记录已写文件、实际摘要和可用恢复点。
+4. 回退时用快照恢复本机技能和全局指引，按原存在状态清除本次新增入口。保留原任务卡、业务回执和已核实的知识。获授权者可从有效条目重建派生索引。
+
+全局指引可追加以下短入口。
+
+> 涉及已有经验或任务接续时，读取当前宿主加载的 `personal-knowledge`。普通咨询只读查证。开发流程的接单、交付与补录按 `personal-dev-workflow` 执行，知识写入沿用原任务授权。
 
 ### 使用个人开发流程
 
@@ -73,6 +85,8 @@ node scripts/install-workflow.mjs "./新电脑 配置/skills"
 - 说「用 `$personal-doc-review` 看看这份文档，现场人员能照着做吗？」即可只读审稿。需要改稿时直接说「精简这份操作说明，保留限制和失败处理」。
 
 每个任务生成的 Markdown、HTML 和验收材料放在 `.tmp/<任务名>/`，由 Git 忽略。用户决定何时生成、保留哪些文件及如何发布。仓库内的文档更新集中在 README、AGENTS 等长期维护的说明。[本仓库约定](AGENTS.md)
+
+普通咨询可用 `prepare` 查询当前项目的可见证据。完整流程用同一入口核对原卡和有效工作包，先交业务签回，再按授权记录发现或「无新增」。换聊沿用原监工、既有工作包和被验版本。单阶段沿用当前会话，按授权留候选。知识待补和业务阶段各有凭据。[知识接单与接续](skills/personal-dev-workflow/references/multi-session.md#knowledge-handoff)
 
 实施计划确定后，先在项目的基准分支执行 `git pull --ff-only`，再开任务分支。提交正文写明改动原因、主要变化和已执行的验证。代码复查和离线验证通过后，推送任务分支，并用该远端提交作为部署依据。按项目约定的权限部署后，再进行联调和现场验收。
 
@@ -112,8 +126,8 @@ node skills/personal-dev-workflow/scripts/resolve-session-model.mjs implementati
 | 路径 | 说明 |
 |---|---|
 | `install.sh` | 安装 Node.js、Claude Code、skills、flows，并合并插件配置 |
-| `scripts/install-workflow.mjs` | 把个人开发流程、技术文档模板和可读性审查技能复制到指定目录 |
-| `skills/` | Claude Code 与 Codex 共用技能，包含流程执行、代码审查、个人开发流程、技术文档模板与文档审查 |
+| `scripts/install-workflow.mjs` | 把个人开发流程、技术文档模板、可读性审查和本地知识技能复制到指定目录 |
+| `skills/` | Claude Code 与 Codex 共用技能，包含流程执行、代码审查、个人开发流程、技术文档模板、文档审查与本地知识 |
 | `flows/` | 通用流程：`doc-first`、`lite`、`hotfix`、`dev-docs`、`ppt`，以及 v3 示例 `graph-demo`；含各流程的 `flow.yaml`、`policy.yaml`、阶段文档和项目模板；两个 agent 共用 |
 | `editor/` | 可视化流程编辑器（本地 Node 服务 + 单页 HTML，无需构建、无外部依赖） |
 | `examples/profile.yaml` | 项目级 git 动作档案示例 |

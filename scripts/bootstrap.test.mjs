@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 const portableInstaller = path.join(repoRoot, 'scripts', 'install-workflow.mjs');
 const skillNames = ['personal-dev-workflow', 'technical-doc-templates', 'personal-doc-review'];
+const portableSkillNames = [...skillNames, 'personal-knowledge'];
 const bash = '/bin/bash';
 const noBash = process.platform === 'win32' || !fs.existsSync(bash);
 
@@ -18,7 +19,7 @@ function makeSandbox(t) {
   return root;
 }
 
-function run(command, args, cwd, env) {
+function run(command, args, cwd, env = { ...shellEnvironment(cwd), PATH: process.env.PATH }) {
   const result = spawnSync(command, args, { cwd, env, encoding: 'utf8', timeout: 15_000 });
   assert.ifError(result.error);
   return result;
@@ -47,6 +48,10 @@ function assertCopy(expected, actual) {
 function shellEnvironment(sandbox) {
   return {
     PATH: '/usr/bin:/bin',
+    HOME: path.join(sandbox, 'home'),
+    USERPROFILE: path.join(sandbox, 'home'),
+    XDG_CONFIG_HOME: path.join(sandbox, 'xdg-config'),
+    XDG_DATA_HOME: path.join(sandbox, 'xdg-data'),
     CODEX_HOME: path.join(sandbox, '甲 机配置', 'Codex Config'),
     CLAUDE_CONFIG_DIR: path.join(sandbox, '乙 机配置', 'Claude Config'),
     AGENT_WORKFLOW_WORKSPACES: path.join(sandbox, '临时 工作区'),
@@ -70,15 +75,32 @@ test('Node 接入在两套空白配置中安装相同技能与三个模板，并
       'api-quick-reference.html',
       'backend-implementation.md',
     ]);
-    for (const skill of skillNames) {
+    assert.deepEqual(fs.readdirSync(target).sort(), [...portableSkillNames].sort());
+    for (const skill of portableSkillNames) {
       assertCopy(path.join(repoRoot, 'skills', skill), path.join(target, skill));
     }
+
+    const roleScript = path.join(target, 'personal-dev-workflow', 'scripts', 'resolve-session-model.mjs');
+    const role = run(process.execPath, [roleScript, 'implementation', '--project', sandbox], sandbox);
+    assertSuccess(role);
+    assert.equal(JSON.parse(role.stdout).role, 'implementation');
+
+    const registryRoot = path.join(path.dirname(target), '知识 根');
+    const sampleDirectory = path.join(sandbox, '样例项目');
+    fs.mkdirSync(sampleDirectory, { recursive: true });
+    const kb = path.join(target, 'personal-knowledge', 'scripts', 'kb.mjs');
+    const result = run(process.execPath, [kb, 'register', '--root', registryRoot,
+      '--project', 'sample', '--directory', sampleDirectory], sandbox);
+    assertSuccess(result);
+    assert.equal(JSON.parse(result.stdout).data.projectId, 'sample');
   }
 
   fs.writeFileSync(localOnly, 'keep the local preferences\n');
-  assertSuccess(run(process.execPath, [portableInstaller, targets[0]], sandbox));
+  const repeated = run(process.execPath, [portableInstaller, targets[0]], sandbox);
+  assertSuccess(repeated);
+  assert.equal((repeated.stdout.match(/已是当前版本:/g) ?? []).length, portableSkillNames.length);
   assert.equal(fs.readFileSync(localOnly, 'utf8'), 'keep the local preferences\n');
-  for (const skill of skillNames) {
+  for (const skill of portableSkillNames) {
     assertCopy(path.join(targets[1], skill), path.join(targets[0], skill));
   }
 });
@@ -102,6 +124,7 @@ test('仅复制安装后，文档编写与独立复审能沿相对链接找到�
     assert.ok(fs.statSync(destination).isFile(), destination);
   }
   assertLink(path.join(workflow, 'SKILL.md'), entry);
+  assertLink(path.join(workflow, 'SKILL.md'), path.join(target, 'personal-knowledge', 'SKILL.md'));
   assertLink(stages, entry);
   assertLink(stages, guide);
   assertLink(path.join(workflow, 'references', 'multi-session.md'), entry);
@@ -110,7 +133,7 @@ test('仅复制安装后，文档编写与独立复审能沿相对链接找到�
 
 test('Node 接入保留不同版本并在写入任何新技能前报告冲突', (t) => {
   const sandbox = makeSandbox(t);
-  for (const skill of skillNames) {
+  for (const skill of portableSkillNames) {
     const target = path.join(sandbox, `自定义 ${skill}`, 'skills');
     const existing = path.join(target, skill);
     const original = 'locally customized skill\n';
@@ -118,7 +141,7 @@ test('Node 接入保留不同版本并在写入任何新技能前报告冲突', 
     fs.writeFileSync(path.join(existing, 'SKILL.md'), original);
 
     const result = run(process.execPath, [portableInstaller, target], sandbox);
-    assert.notEqual(result.status, 0);
+    assert.equal(result.status, 1, result.stdout + result.stderr);
     assert.ok((result.stdout + result.stderr).includes(skill));
     assert.deepEqual(fs.readdirSync(target), [skill]);
     assert.deepEqual(fs.readdirSync(existing), ['SKILL.md']);
@@ -126,6 +149,26 @@ test('Node 接入保留不同版本并在写入任何新技能前报告冲突', 
   }
 
   assert.equal(run(process.execPath, [portableInstaller], sandbox).status, 2);
+});
+
+test('Node 接入保留同版内容的符号链接及目标，预检失败前不创建技能', {
+  skip: process.platform === 'win32',
+}, (t) => {
+  const sandbox = makeSandbox(t);
+  const target = path.join(sandbox, '目标 skills');
+  const copied = path.join(sandbox, '链接目标');
+  const source = path.join(repoRoot, 'skills', 'personal-knowledge');
+  fs.cpSync(source, copied, { recursive: true });
+  fs.mkdirSync(target);
+  const link = path.join(target, 'personal-knowledge');
+  fs.symlinkSync(copied, link);
+
+  const result = run(process.execPath, [portableInstaller, target], sandbox);
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stderr, /personal-knowledge/);
+  assert.deepEqual(fs.readdirSync(target), ['personal-knowledge']);
+  assert.equal(fs.readlinkSync(link), copied);
+  assertCopy(source, copied);
 });
 
 test('Node 接入在第二个技能复制失败时清除本次写入并保留已安装的同版技能', (t) => {
@@ -151,7 +194,7 @@ fs.cpSync = (source, destination, options) => {
   const firstFailure = run(process.execPath, ['--require', preload, portableInstaller, clean], sandbox);
   assert.equal(firstFailure.status, 1, firstFailure.stdout + firstFailure.stderr);
   assert.ok(firstFailure.stderr.includes(fault), firstFailure.stderr);
-  for (const skill of skillNames) {
+  for (const skill of portableSkillNames) {
     assert.ok(!fs.existsSync(path.join(clean, skill)), skill);
   }
 

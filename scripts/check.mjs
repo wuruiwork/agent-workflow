@@ -11,6 +11,8 @@ const require = createRequire(import.meta.url);
 const yaml = require('../editor/vendor/js-yaml.umd.min.cjs');
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const taskArtifacts = path.join(root, '.tmp');
+const editorModule = path.join(root, 'editor', 'app.js');
 const skipDirs = new Set(['.git', 'node_modules']);
 const rel = (file) => path.relative(root, file);
 
@@ -19,6 +21,7 @@ function walk(dir, out = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (skipDirs.has(entry.name)) continue;
     const full = path.join(dir, entry.name);
+    if (full === taskArtifacts && entry.isDirectory()) continue;
     if (entry.isDirectory()) walk(full, out);
     else out.push(full);
   }
@@ -34,9 +37,18 @@ const jsFiles = files.filter(
 );
 for (const file of jsFiles) {
   try {
-    execFileSync(process.execPath, ['--check', file], { stdio: 'pipe' });
+    if (file === editorModule) {
+      // editor/index.html 以 type="module" 加载 app.js，显式使用模块语法检查。
+      execFileSync(process.execPath, ['--input-type=module', '--check'], {
+        input: fs.readFileSync(file),
+        stdio: 'pipe',
+      });
+    } else {
+      execFileSync(process.execPath, ['--check', file], { stdio: 'pipe' });
+    }
   } catch (error) {
-    errors.push(`${rel(file)}: 语法错误\n${error.stderr}`);
+    const details = error.stderr?.toString().replace(/^\[stdin\]:/m, `${rel(file)}:`) ?? error.message;
+    errors.push(`${rel(file)}: 语法错误\n${details}`);
   }
 }
 

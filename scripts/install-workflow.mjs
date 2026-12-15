@@ -4,7 +4,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const skills = ['personal-dev-workflow', 'technical-doc-templates', 'personal-doc-review'];
+const skills = [
+  'personal-dev-workflow',
+  'technical-doc-templates',
+  'personal-doc-review',
+  'personal-knowledge',
+];
 const bundledSkills = fileURLToPath(new URL('../skills/', import.meta.url));
 const usage = '用法: node scripts/install-workflow.mjs <skills-dir>';
 
